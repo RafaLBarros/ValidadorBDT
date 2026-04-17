@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>BDT Auditoria Geral e Local</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; padding: 20px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 1200px; margin: auto; }
+        h2 { color: #1e3a8a; border-bottom: 3px solid #facc15; display: inline-block; padding-bottom: 5px; }
+        
+        .veiculo-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 15px; border-radius: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .veiculo-box label { font-size: 12px; font-weight: bold; color: #475569; display: block; margin-bottom: 4px; }
+        
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13px; }
+        th { background: #1e40af; color: white; padding: 10px; text-align: left; }
+        td { padding: 8px; border-bottom: 1px solid #ddd; }
+        input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        
+        .btn-add { background: #10b981; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; margin-bottom: 10px; font-weight: bold; }
+        .btn-del { background: #ef4444; color: white; padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; }
+        .btn-del:hover { background: #dc2626; }
+        
+        .btn-audit { background: #1e40af; color: white; padding: 15px; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; }
+        .btn-export { background: #059669; color: white; padding: 15px; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; }
+        .btn-export:hover { background: #047857; }
+        .btn-audit:hover { background: #1e3a8a; }
+
+        .status-ok { color: #059669; font-weight: bold; }
+        .status-alerta { color: #dc2626; font-weight: bold; }
+        
+        .painel-resultados { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-top: 25px; display: none; }
+        .resumo-box { padding: 20px; border-radius: 8px; }
+        .box-frota { background: #eff6ff; border: 1px solid #bfdbfe; }
+        .box-combustivel { background: #fdfbed; border: 1px solid #fef08a; }
+        .box-combustivel h3 { color: #ca8a04; margin-top: 0; border-bottom: 2px solid #fde047; padding-bottom: 10px;}
+        
+        .dia-bloco { background: white; padding: 15px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #1e40af; box-shadow: 0 2px 4px rgba(0,0,0,0.05);}
+        .dia-bloco h4 { margin-top: 0; color: #1e3a8a;}
+        .tempo-tag { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-left: 10px; color: #475569;}
+
+        /* Classes de Alerta Geral */
+        .alerta-erro { padding: 10px; background: #fef2f2; border: 1px solid #f87171; border-radius: 6px; color: #b91c1c; margin-bottom: 15px; }
+        .alerta-ok { padding: 10px; background: #ecfdf5; border: 1px solid #34d399; border-radius: 6px; color: #059669; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Sistema de Auditoria de BDT - CAMPO</h2>
+    
+    <div class="veiculo-box">
+        <div><label>Placa do Veículo</label><input type="text" id="v_placa" value="TEX4G58"></div>
+        <div><label>Consumo Médio Padrão (KM/L)</label><input type="number" id="v_consumo" value="10"></div>
+        <div><label>Total Abastecido no Período (L)</label><input type="number" step="0.1" id="v_litros" placeholder="Vazio se não abasteceu"></div>
+    </div>
+
+    <button class="btn-add" onclick="adicionarLinha()">+ Adicionar Viagem</button>
+
+    <table id="tabela-bdt">
+        <thead>
+            <tr>
+                <th style="width: 120px;">Data</th>
+                <th style="width: 80px;">H. Início</th>
+                <th style="width: 90px;">KM Início</th>
+                <th>Origem</th>
+                <th>Destino</th>
+                <th style="width: 80px;">H. Fim</th>
+                <th style="width: 90px;">KM Fim</th>
+                <th style="width: 80px;">KM Maps</th>
+                <th style="width: 70px;">Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-22"></td>
+                <td><input type="time" class="h_ini" value="07:00"></td>
+                <td><input type="number" class="km_ini" value="18773"></td>
+                <td><input type="text" class="origem" value="Rua Idume, Bras de Pina"></td>
+                <td><input type="text" class="destino" value="CRAS Marcio Brotto ANIL"></td>
+                <td><input type="time" class="h_fim" value="08:02"></td>
+                <td><input type="number" class="km_fim" value="18798"></td>
+                <td><input type="number" class="km_maps" value="26"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-22"></td>
+                <td><input type="time" class="h_ini" value="08:20"></td>
+                <td><input type="number" class="km_ini" value="18798"></td>
+                <td><input type="text" class="origem" value="CRAS Marcio Brotto"></td>
+                <td><input type="text" class="destino" value="Associação da Muzema"></td>
+                <td><input type="time" class="h_fim" value="08:47"></td>
+                <td><input type="number" class="km_fim" value="18803"></td>
+                <td><input type="number" class="km_maps" value="6"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-22"></td>
+                <td><input type="time" class="h_ini" value="12:06"></td>
+                <td><input type="number" class="km_ini" value="18803"></td>
+                <td><input type="text" class="origem" value="Associação da Muzema"></td>
+                <td><input type="text" class="destino" value="CRAS Marcio Brotto, ANIL"></td>
+                <td><input type="time" class="h_fim" value="12:32"></td>
+                <td><input type="number" class="km_fim" value="18808"></td>
+                <td><input type="number" class="km_maps" value="5"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-22"></td>
+                <td><input type="time" class="h_ini" value="17:00"></td>
+                <td><input type="number" class="km_ini" value="18808"></td>
+                <td><input type="text" class="origem" value="CRAS Marcio Brotto"></td>
+                <td><input type="text" class="destino" value="Rua Idume Bras de Pina"></td>
+                <td><input type="time" class="h_fim" value="18:09"></td>
+                <td><input type="number" class="km_fim" value="18835"></td>
+                <td><input type="number" class="km_maps" value="24"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-27"></td>
+                <td><input type="time" class="h_ini" value="06:50"></td>
+                <td><input type="number" class="km_ini" value="18878"></td>
+                <td><input type="text" class="origem" value="Rua Idume, Bras de Pina"></td>
+                <td><input type="text" class="destino" value="CRAS Marcio BROTTO ANIL"></td>
+                <td><input type="time" class="h_fim" value="08:01"></td>
+                <td><input type="number" class="km_fim" value="18901"></td>
+                <td><input type="number" class="km_maps" value="26"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-27"></td>
+                <td><input type="time" class="h_ini" value="11:30"></td>
+                <td><input type="number" class="km_ini" value="18901"></td>
+                <td><input type="text" class="origem" value="CRAS Marcio BROTO"></td>
+                <td><input type="text" class="destino" value="ABRIGO ANJOS E ARTE"></td>
+                <td><input type="time" class="h_fim" value="12:50"></td>
+                <td><input type="number" class="km_fim" value="18904"></td>
+                <td><input type="number" class="km_maps" value="1"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-27"></td>
+                <td><input type="time" class="h_ini" value="13:03"></td>
+                <td><input type="number" class="km_ini" value="18904"></td>
+                <td><input type="text" class="origem" value="CRAS Marcio BROTTO"></td>
+                <td><input type="text" class="destino" value="RUA AREAL Rio das Pedras"></td>
+                <td><input type="time" class="h_fim" value="13:17"></td>
+                <td><input type="number" class="km_fim" value="18909"></td>
+                <td><input type="number" class="km_maps" value="4"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+            <tr>
+                <td><input type="date" class="dia" value="2026-04-27"></td>
+                <td><input type="time" class="h_ini" value="14:06"></td>
+                <td><input type="number" class="km_ini" value="18909"></td>
+                <td><input type="text" class="origem" value="RUA AREAL, Rio das Pedras"></td>
+                <td><input type="text" class="destino" value="CRAS Marcio Brotto"></td>
+                <td><input type="time" class="h_fim" value="14:22"></td>
+                <td><input type="number" class="km_fim" value="18913"></td>
+                <td><input type="number" class="km_maps" value="5"></td>
+                <td><button class="btn-del" onclick="removerLinha(this)">Excluir</button></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px;">
+        <button class="btn-audit" onclick="realizarAuditoria()">Processar BDT</button>
+        <button class="btn-export" onclick="exportarParaExcel()">Exportar para Excel (.xlsx)</button>
+    </div>
+
+    <div id="painel_resultados" class="painel-resultados">
+        
+        <div class="resumo-box box-frota">
+            <h3 style="margin-top: 0; color: #1e40af; border-bottom: 2px solid #bfdbfe; padding-bottom: 10px;">Auditoria de Logística</h3>
+            <h4 id="km-total-label"></h4>
+            
+            <div id="alertas-gerais"></div>
+            
+            <div id="relatorios-diarios-container">
+                </div>
+        </div>
+
+        <div class="resumo-box box-combustivel">
+            <h3>Desempenho & Combustível</h3>
+            <div id="painel-combustivel"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function formatarDataBR(dataISO) {
+        if (!dataISO) return "";
+        const partes = dataISO.split('-');
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function adicionarLinha() {
+        const corpo = document.querySelector("#tabela-bdt tbody");
+        const novaLinha = corpo.rows[0].cloneNode(true);
+        Array.from(novaLinha.querySelectorAll("input")).forEach(i => i.value = "");
+        corpo.appendChild(novaLinha);
+    }
+
+    function removerLinha(botao) {
+        const linha = botao.closest('tr');
+        if (document.querySelectorAll("#tabela-bdt tbody tr").length > 1) {
+            linha.remove();
+        } else {
+            alert("O BDT precisa ter pelo menos uma viagem listada.");
+        }
+    }
+
+    function colherDadosTabela() {
+        const linhas = document.querySelectorAll("#tabela-bdt tbody tr");
+        const viagens = [];
+        linhas.forEach(row => {
+            const km_ini = row.querySelector(".km_ini").value;
+            const km_fim = row.querySelector(".km_fim").value;
+            if (!km_ini || !km_fim) return;
+            viagens.push({
+                dia: row.querySelector(".dia").value,
+                h_ini: row.querySelector(".h_ini").value,
+                km_ini: km_ini,
+                origem: row.querySelector(".origem").value,
+                destino: row.querySelector(".destino").value,
+                h_fim: row.querySelector(".h_fim").value,
+                km_fim: km_fim,
+                km_maps: row.querySelector(".km_maps").value || null
+            });
+        });
+        return viagens;
+    }
+
+    async function realizarAuditoria() {
+        const viagens = colherDadosTabela();
+        const veiculoData = {
+            placa: document.getElementById('v_placa').value,
+            consumo_medio: document.getElementById('v_consumo').value,
+            litros: document.getElementById('v_litros').value
+        };
+
+        if (viagens.length === 0) {
+            alert("Nenhuma viagem válida para auditar!");
+            return;
+        }
+
+        const response = await fetch('/api/processar_bdt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ viagens: viagens, veiculo: veiculoData })
+        });
+
+        const data = await response.json();
+        
+        document.getElementById('painel_resultados').style.display = 'grid';
+        
+        document.getElementById('km-total-label').innerText = `KM Rodado no Período: ${data.resumo_geral.distancia_total_geral} km`;
+        
+        const divAlertas = document.getElementById('alertas-gerais');
+        const statusHodometro = data.resumo_geral.alertas.status;
+        const mensagens = data.resumo_geral.alertas.mensagens.join("<br>");
+
+        if (statusHodometro === 'OK') {
+            divAlertas.className = 'alerta-ok';
+            divAlertas.innerHTML = "<strong>Auditoria de Hodômetro:</strong><br>&#10004; " + mensagens;
+        } else {
+            divAlertas.className = 'alerta-erro';
+            divAlertas.innerHTML = "<strong>Auditoria de Hodômetro:</strong><br>&#10060; " + mensagens;
+        }
+
+        const containerDias = document.getElementById('relatorios-diarios-container');
+        containerDias.innerHTML = "";
+        
+        for (const [dia, info] of Object.entries(data.relatorios_diarios)) {
+            const dataFormatada = formatarDataBR(dia);
+            let htmlDetalhes = `<div class="dia-bloco">
+                <h4>Relatório do dia: ${dataFormatada} <span style="float:right; font-weight:normal; font-size:14px;">Total do dia: ${info.distancia_total_dia} km</span></h4>
+                <ul>`;
+            
+            info.detalhes.forEach(det => {
+                const statusClass = det.auditoria.status === 'OK' ? 'status-ok' : 'status-alerta';
+                htmlDetalhes += `<li>
+                    <strong>${det.origem} &#10142; ${det.destino}:</strong> ${det.distancia}km 
+                    <span class="tempo-tag">&#8987; ${det.tempo}</span><br>
+                    <span class="${statusClass}">${det.auditoria.msg}</span>
+                </li>`;
+            });
+            
+            htmlDetalhes += `</ul></div>`;
+            containerDias.innerHTML += htmlDetalhes;
+        }
+
+        const painelComb = document.getElementById('painel-combustivel');
+        if (data.auditoria_combustivel) {
+            const c = data.auditoria_combustivel;
+            const statusClass = c.status === 'OK' ? 'status-ok' : 'status-alerta';
+            
+            painelComb.innerHTML = `
+                <p><strong>KM/L Real (Comprovado):</strong> ${c.km_por_litro_real.toFixed(1)} km/l</p>
+                <hr style="border:0; border-top: 1px solid #fde047; margin: 15px 0;">
+                <p><strong>Status:</strong> <span class="${statusClass}">${c.status}</span></p>
+                <p><em>${c.mensagem}</em></p>
+            `;
+        } else {
+            painelComb.innerHTML = "<p style='color: #854d0e; font-style: italic;'>Nenhum abastecimento declarado.</p>";
+        }
+    }
+
+    async function exportarParaExcel() {
+        const viagens = colherDadosTabela();
+        const veiculoData = {
+            placa: document.getElementById('v_placa').value,
+            consumo_medio: document.getElementById('v_consumo').value,
+            litros: document.getElementById('v_litros').value
+        };
+
+        if (viagens.length === 0) {
+            alert("Preencha pelo menos uma viagem para exportar.");
+            return;
+        }
+
+        const response = await fetch('/api/exportar_excel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ viagens: viagens, veiculo: veiculoData })
+        });
+
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Auditoria_BDT_${veiculoData.placa}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } else {
+            alert("Erro ao tentar exportar o arquivo.");
+        }
+    }
+</script>
+</body>
+</html>
